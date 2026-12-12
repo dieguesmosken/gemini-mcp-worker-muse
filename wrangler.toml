@@ -1,0 +1,22 @@
+name = "gemini-mcp-worker"
+main = "src/index.ts"
+compatibility_date = "2026-12-11"
+compatibility_flags = ["nodejs_compat"]
+
+# Variáveis NÃO secretas (pode editar aqui)
+[vars]
+# Modelo padrão do Nano Banana 3; troque se a sua chave listar outro ID
+NANO_BANANA_MODEL = "gemini-nano-banana-3"
+# URL pública do bucket R2 (opcional). Ex.: "https://media.seudominio.com.br"
+# Deixe vazio para retornar base64/data URI como fallback.
+MEDIA_PUBLIC_BASE_URL = ""
+
+# --- Cloudflare R2 (opcional, recomendado) ---
+# 1) Crie o bucket:  npx wrangler r2 bucket create gemini-mcp-media
+# 2) Descomente as 3 linhas abaixo
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "gemini-mcp-media"
+
+[observability]
+enabled = true

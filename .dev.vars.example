@@ -1,0 +1,3 @@
+# Copie para .dev.vars (nunca commite o .dev.vars de verdade)
+GEMINI_API_KEY=cole-sua-chave-do-google-ai-studio-aqui
+MCP_AUTH_TOKEN=gere-um-token-longo-e-aleatorio

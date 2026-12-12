@@ -1,0 +1,30 @@
+# Exemplo PÚBLICO de Custom Connector (MCP remoto) — sem nenhum segredo.
+# Cada pessoa faz deploy do próprio Worker, com a própria GEMINI_API_KEY
+# e o próprio MCP_AUTH_TOKEN, e troca a URL abaixo pela URL do Worker dela.
+# O token NUNCA vai neste arquivo: ele é informado no cadastro do conector
+# (header Authorization: Bearer <seu MCP_AUTH_TOKEN>) e guardado no cofre
+# da plataforma, fora do repositório.
+name: gemini-mcp-worker
+display_name: Google Gemini (Nano Banana 3, Veo, TTS, Embeddings)
+description: >
+  Servidor MCP remoto no Cloudflare Workers (Streamable HTTP) que expõe a
+  Google Gemini API como ferramentas: nano_banana_3 (geração/edição de
+  imagens), gemini_generate, veo_generate, gemini_tts,
+  gemini_audio_analyze, gemini_embed, google_list_models e
+  google_raw_request.
+transport: streamable-http
+url: https://gemini-mcp-worker.SEU-SUBDOMINIO.workers.dev/mcp
+auth:
+  type: bearer
+  header: Authorization
+  # placeholder apenas — o valor real é cadastrado fora do Git
+  token: "<MCP_AUTH_TOKEN>"
+tools:
+  - nano_banana_3
+  - gemini_generate
+  - veo_generate
+  - gemini_tts
+  - gemini_audio_analyze
+  - gemini_embed
+  - google_list_models
+  - google_raw_request

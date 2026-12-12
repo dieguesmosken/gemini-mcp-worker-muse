@@ -1,0 +1,1 @@
+{"dependencies":{"@modelcontextprotocol/sdk":"^1.32.2","zod":"^4.6.7"},"devDependencies":{"@cloudflare/workers-types":"^5.20261209.1","typescript":"^7.0.2","wrangler":"^4.173.1"},"name":"gemini-mcp-worker","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev","typecheck":"tsc --noEmit"},"type":"module","version":"1.0.0"}

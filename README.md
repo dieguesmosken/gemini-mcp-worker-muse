@@ -1,0 +1,133 @@
+# Gemini MCP Worker — Google Gemini API & Nano Banana 3 no Cloudflare Workers
+
+Servidor MCP remoto (Streamable HTTP, stateless) que expõe a Google Gemini API
+como ferramentas MCP, para uso em Custom Connectors (Meta Muse e outros
+clientes MCP compatíveis).
+
+> **Este repositório pode ser público.** Ele não contém nenhuma chave.
+> Cada pessoa faz deploy do **próprio** Worker, com a **própria**
+> `GEMINI_API_KEY` (Google AI Studio) e o **próprio** `MCP_AUTH_TOKEN`,
+> guardados como *secrets* da Cloudflare — nunca no Git.
+
+## Ferramentas
+
+| Ferramenta | O que faz |
+|---|---|
+| `nano_banana_3` | Geração/edição de imagens (padrão `gemini-nano-banana-3`, configurável; fallback p/ `gemini-3-pro-image`, `gemini-2.5-flash-image`, `imagen-3.0-generate-002`…), referências, máscara, proporção, `512/1K/2K/4K/8K`, fundo transparente |
+| `gemini_generate` | Texto/raciocínio/multimodal, `system_instruction`, `temperature`, `thinking_budget`, mídia por URL, grounding com Google Search |
+| `veo_generate` | Vídeo com Veo (operação assíncrona: inicia e depois consulta com `operation_name`) |
+| `gemini_tts` | Text-to-speech nativo (retorna WAV) |
+| `gemini_audio_analyze` | Transcrição/análise de áudio |
+| `gemini_embed` | Embeddings (`gemini-embedding-001`, `text-embedding-004`…) |
+| `google_list_models` | `GET /v1beta/models` — confirma os IDs ativos na sua chave |
+| `google_raw_request` | Qualquer endpoint da Gemini API (`/v1beta/...` ou `/v1/...`), host fixo `generativelanguage.googleapis.com` |
+
+Mídia gerada: se o binding R2 `MEDIA_BUCKET` + `MEDIA_PUBLIC_BASE_URL`
+estiverem configurados, retorna URL limpa; senão, retorna a imagem/áudio
+inline (base64) na resposta MCP.
+
+## Deploy (passo a passo)
+
+Pré-requisitos: Node 18+, conta Cloudflare, chave do
+[Google AI Studio](https://aistudio.google.com/apikey).
+
+```bash
+# 1) Instalar dependências
+npm install
+
+# 2) (Opcional) Criar o bucket R2 para mídia e descomentar o binding
+#    [[r2_buckets]] no wrangler.toml + preencher MEDIA_PUBLIC_BASE_URL
+npx wrangler r2 bucket create gemini-mcp-media
+
+# 3) Configurar os segredos — você mesmo digita os valores no terminal,
+#    eles vão direto para a Cloudflare e nunca entram no repositório
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put MCP_AUTH_TOKEN
+#    Dica p/ gerar o token:  openssl rand -hex 32
+
+# 4) Publicar
+npx wrangler deploy
+```
+
+A URL final fica parecida com:
+`https://gemini-mcp-worker.<seu-subdominio>.workers.dev/mcp`
+
+Teste rápido:
+
+```bash
+curl https://gemini-mcp-worker.<seu-subdominio>.workers.dev/health
+
+curl -X POST https://gemini-mcp-worker.<seu-subdominio>.workers.dev/mcp \
+  -H "Authorization: Bearer <seu MCP_AUTH_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+Desenvolvimento local: copie `.dev.vars.example` para `.dev.vars`
+(preencha suas chaves só aí) e rode `npm run dev`.
+
+## Registrar como Custom Connector no Meta Muse
+
+1. No Muse, abra a área de **Custom Connectors / conectores personalizados**
+   e escolha adicionar um conector **MCP remoto (Streamable HTTP)**.
+2. **URL:** `https://gemini-mcp-worker.<seu-subdominio>.workers.dev/mcp`
+3. **Autenticação:** Bearer token — informe o mesmo `MCP_AUTH_TOKEN` que você
+   configurou com `wrangler secret put`. Ele fica guardado no cofre da
+   plataforma, fora do Git e fora do chat.
+4. Salve e peça para listar as ferramentas (`tools/list`) para confirmar:
+   devem aparecer as 8 ferramentas da tabela acima.
+5. Primeiro teste sugerido: `google_list_models` com
+   `filter_contains: "nano-banana"` — confirma se o
+   `gemini-nano-banana-3` está ativo na sua chave. Se não estiver, troque
+   `NANO_BANANA_MODEL` no `wrangler.toml` (ex.: `gemini-3-pro-image`) e
+   faça `npx wrangler deploy` de novo.
+
+O arquivo [`connector.yaml.example`](./connector.yaml.example) é o mesmo
+cadastro em formato YAML, só com placeholders, para servir de exemplo
+público no GitHub.
+
+## Publicar no GitHub sem expor seus dados
+
+Sim — e é o jeito certo de compartilhar:
+
+```bash
+git init
+git add .
+git status   # confira: NÃO pode aparecer .dev.vars nem nenhuma chave
+git commit -m "feat: Gemini MCP Worker (Nano Banana 3, Veo, TTS, embeddings)"
+gh repo create gemini-mcp-worker --public --source=. --push
+# ou crie o repo vazio no GitHub e:
+# git remote add origin https://github.com/<voce>/gemini-mcp-worker.git
+# git push -u origin main
+```
+
+Regras para continuar seguro depois de público:
+
+- **Nunca** commite `.dev.vars`, chaves, tokens ou a URL do seu Worker
+  junto com o token. O `.gitignore` já bloqueia `.dev.vars*` (exceto o
+  `.example`, que só tem placeholders).
+- Quem usar faz deploy do **próprio** Worker e gasta a **própria** cota
+  do Google. Não compartilhe seu Worker como serviço público: quem tiver
+  a URL + token consome sua cota.
+- Se um token vazar, troque na hora:
+  `npx wrangler secret put MCP_AUTH_TOKEN` (e atualize o conector).
+- Considere ativar rate limiting / WAF da Cloudflare na rota `/mcp`.
+
+## Segurança do código
+
+- `GEMINI_API_KEY` só é lida de `env.GEMINI_API_KEY` (secret) e injetada
+  no header `x-goog-api-key` server-side; nunca é retornada ao cliente.
+- Toda chamada a `/mcp` exige `Authorization: Bearer <MCP_AUTH_TOKEN>`
+  (comparação em tempo constante).
+- `google_raw_request` é restrito ao host oficial
+  `generativelanguage.googleapis.com` e a paths `/v1beta/` ou `/v1/`
+  (sem SSRF para outros serviços do Google ou rede interna).
+- URLs de mídia de entrada precisam ser `https://` públicas
+  (localhost/IP privado são recusados), com limite de 20 MB por arquivo.
+- Runtime 100% Web Standards (`fetch`, `Response`, `crypto`), sem
+  `fs`/`path`; servidor stateless (novo `McpServer` por requisição).
+
+## Licença
+
+MIT — use, copie e adapte. (Adicione um arquivo `LICENSE` se for publicar.)
