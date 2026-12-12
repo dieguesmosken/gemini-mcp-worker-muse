@@ -96,6 +96,90 @@ O arquivo [`connector.yaml.example`](./connector.yaml.example) é o mesmo
 cadastro em formato YAML, só com placeholders, para servir de exemplo
 público no GitHub.
 
+## Usando em outras IAs (Claude, Grok, Codex, ChatGPT…)
+
+**O servidor é um só para todas.** Você faz deploy uma vez e usa a mesma
+URL `https://.../mcp` + o mesmo `Authorization: Bearer <MCP_AUTH_TOKEN>`
+em qualquer cliente MCP. O que muda é só **onde** cada IA cadastra o
+conector e **como** ela manda o token:
+
+| IA / cliente | Onde cadastra | Como vai o token |
+|---|---|---|
+| **Meta Muse** | Custom Connectors → MCP remoto (Streamable HTTP) | Bearer token no cadastro |
+| **Claude** (claude.ai / Desktop) | Customize/Settings → Connectors → Add custom connector | Header `Authorization: Bearer ...` em *Request headers* (ou OAuth) |
+| **Claude Code** | Terminal ou `.mcp.json` | `--header "Authorization: Bearer ..."` |
+| **Grok** (grok.com / Grok Bot) | Connectors → New Connector → Custom, ou Connect apps → Add a custom connector → Remote HTTPS | HTTP headers: `Authorization: Bearer ...` |
+| **Codex** (OpenAI) | `~/.codex/config.toml` | `bearer_token_env_var` (variável de ambiente) |
+| **Cursor / VS Code / outros editores** | `.cursor/mcp.json`, `.vscode/mcp.json` etc. | Header no JSON, de preferência via variável de ambiente |
+| **ChatGPT** (web) | Plugins → Add custom MCP server | ⚠️ **Não aceita Bearer digitado** — só OAuth ou sem autenticação (veja abaixo) |
+
+### Claude (claude.ai / Claude Desktop)
+
+Customize → Connectors → **Add custom connector**, cole a URL do Worker
+(terminando em `/mcp`) e, na autenticação, adicione o header
+`Authorization` com o valor `Bearer <seu MCP_AUTH_TOKEN>`. A conexão sai
+da nuvem da Anthropic, então a URL precisa ser pública — a do Cloudflare
+Workers já é. No Claude Code:
+
+```bash
+claude mcp add --transport http gemini \
+  https://gemini-mcp-worker.<seu-subdominio>.workers.dev/mcp \
+  --header "Authorization: Bearer <seu MCP_AUTH_TOKEN>"
+```
+
+### Grok (xAI)
+
+Em grok.com/connectors: **New Connector → Custom**, cole a URL e adicione
+o header `Authorization: Bearer <seu MCP_AUTH_TOKEN>`. No Grok Bot:
+**Connect apps → Add a custom connector → Remote HTTPS**, com a mesma URL
+e o mesmo header. No Grok Build dá para usar `grok mcp add` ou um
+`.mcp.json` no projeto, igual ao Claude Code.
+
+### Codex (OpenAI)
+
+No `~/.codex/config.toml` (o token fica numa variável de ambiente, fora
+do arquivo):
+
+```toml
+[mcp_servers.gemini]
+url = "https://gemini-mcp-worker.<seu-subdominio>.workers.dev/mcp"
+bearer_token_env_var = "GEMINI_MCP_TOKEN"
+```
+
+```bash
+export GEMINI_MCP_TOKEN="<seu MCP_AUTH_TOKEN>"
+```
+
+### Cursor, VS Code e outros clientes MCP
+
+Mesma ideia, arquivo de configuração JSON. Exemplo (Cursor,
+`.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "gemini": {
+      "url": "https://gemini-mcp-worker.<seu-subdominio>.workers.dev/mcp",
+      "headers": { "Authorization": "Bearer ${env:GEMINI_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+### ChatGPT — a exceção
+
+O ChatGPT (web, em Plugins → Add custom MCP server) **não deixa digitar
+um Bearer token**: ele só aceita **OAuth** ou **sem autenticação**, e a
+disponibilidade depende do plano. Como este Worker usa Bearer estático
+(de propósito, para ser simples e seguro), ele **não conecta direto no
+ChatGPT** hoje. Não desligue a autenticação para contornar isso — quem
+tiver a URL gastaria a sua cota do Google. Para o ChatGPT, o caminho
+futuro é adicionar OAuth 2.1 ao Worker; contribuições são bem-vindas.
+
+> Resumo: Muse, Claude, Grok, Codex, Cursor e qualquer cliente MCP com
+> Streamable HTTP + header usam o **mesmo** Worker, sem mudar uma linha.
+> Só o cadastro muda de lugar. O ChatGPT é a exceção por exigir OAuth.
+
 ## Publicar no GitHub sem expor seus dados
 
 Sim — e é o jeito certo de compartilhar:
@@ -105,9 +189,9 @@ git init
 git add .
 git status   # confira: NÃO pode aparecer .dev.vars nem nenhuma chave
 git commit -m "feat: Gemini MCP Worker (Nano Banana 3, Veo, TTS, embeddings)"
-gh repo create gemini-mcp-worker --public --source=. --push
+gh repo create gemini-mcp-worker-muse --public --source=. --push
 # ou crie o repo vazio no GitHub e:
-# git remote add origin https://github.com/<voce>/gemini-mcp-worker.git
+# git remote add origin https://github.com/<voce>/gemini-mcp-worker-muse.git
 # git push -u origin main
 ```
 
