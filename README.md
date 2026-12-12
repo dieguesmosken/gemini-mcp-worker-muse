@@ -1,8 +1,17 @@
-# Gemini MCP Worker — Google Gemini API & Nano Banana 3 no Cloudflare Workers
+# Gemini MCP Worker for Muse — Google Gemini API & Nano Banana 3 no Cloudflare Workers
 
-Servidor MCP remoto (Streamable HTTP, stateless) que expõe a Google Gemini API
-como ferramentas MCP, para uso em Custom Connectors (Meta Muse e outros
-clientes MCP compatíveis).
+**Um Custom Connector para o Meta Muse usar a Google Gemini API.**
+
+Servidor MCP remoto (Streamable HTTP, stateless) que você hospeda na sua
+própria conta Cloudflare Workers e registra no Meta Muse como Custom
+Connector. Com ele, o Muse ganha ferramentas para gerar e editar imagens
+com o Nano Banana 3, conversar com os modelos Gemini, gerar vídeo com o
+Veo, sintetizar voz, analisar áudio e criar embeddings — tudo usando a
+**sua** chave do Google AI Studio, na **sua** cota.
+
+Como é MCP padrão (Streamable HTTP), o mesmo Worker também funciona em
+outros clientes MCP compatíveis, mas o passo a passo deste README é
+pensado para o Meta Muse.
 
 > **Este repositório pode ser público.** Ele não contém nenhuma chave.
 > Cada pessoa faz deploy do **próprio** Worker, com a **própria**
